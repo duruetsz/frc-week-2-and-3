@@ -8,10 +8,13 @@ import com.ctre.phoenix6.hardware.Pigeon2;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 
+import edu.wpi.first.math.controller.SimpleMotorFeedforward;
 import edu.wpi.first.math.filter.SlewRateLimiter;
+import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.kinematics.DifferentialDriveKinematics;
 import edu.wpi.first.math.kinematics.DifferentialDriveOdometry;
+import edu.wpi.first.math.kinematics.DifferentialDriveWheelPositions;
 import edu.wpi.first.math.kinematics.DifferentialDriveWheelSpeeds;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import static frc.robot.Constants.TalonFXConstants.*;
@@ -35,6 +38,7 @@ public class TalonFXDifferential extends SubsystemBase {
 
   private final SlewRateLimiter speedLimiter = new SlewRateLimiter(kMaxSpeed);
   private final SlewRateLimiter rotLimiter = new SlewRateLimiter(kMaxRotSpeed);
+  private final SimpleMotorFeedforward feedforward = new SimpleMotorFeedforward(kS, kV, kA);
 
   public TalonFXDifferential() {
    odometry = new DifferentialDriveOdometry(pigeon.getRotation2d(), getLeftPositionAsMeters(), getRightPositionAsMeters());
@@ -42,9 +46,9 @@ public class TalonFXDifferential extends SubsystemBase {
 
     // pid
     var slot0 = config.Slot0;
-    slot0.kP = 2.0;
-    slot0.kI = 0.0;
-    slot0.kD = 0.4;
+    slot0.kP = kPropotional;
+    slot0.kI = kIntegral;
+    slot0.kD = kDerivative;
 
     // applies config to all motors
     leftLead.getConfigurator().apply(config);
@@ -89,7 +93,18 @@ public class TalonFXDifferential extends SubsystemBase {
     rightLead.setControl(new VelocityVoltage(wheelSpeeds.rightMetersPerSecond / kRotationsToMeters));
     }
 
-  // TODO: odometry reset method
+  public DifferentialDriveWheelPositions getWheelPositions() {
+    return new DifferentialDriveWheelPositions(getLeftPositionAsMeters(), getRightPositionAsMeters());
+  }
+
+  public void resetOdometry() {
+    leftLead.setPosition(0);
+    rightLead.setPosition(0);
+    pigeon.reset();
+    odometry.resetPosition(pigeon.getRotation2d(),
+                          getWheelPositions(),
+                          new Pose2d());
+  }
 
   @Override
   public void periodic() {

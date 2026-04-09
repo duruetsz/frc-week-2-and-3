@@ -11,6 +11,10 @@ public class DriveCommand extends Command {
   private TalonFXDifferential m_talon; // new talonfxdifferential yazma
   private DoubleSupplier xInputie, yInputie;
 
+  /** @param tDifferential the subsystem we use
+   * @param xInput x input from xbox controller's thumbstick
+   * @param yInput y input from xbox controller's thumbstick
+  */
   public DriveCommand(TalonFXDifferential tDifferential, DoubleSupplier xInput, DoubleSupplier yInput) {
     m_talon = tDifferential;
     xInputie = xInput;
