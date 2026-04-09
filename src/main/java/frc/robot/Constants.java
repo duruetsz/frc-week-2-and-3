@@ -17,7 +17,7 @@ public class Constants {
         public static final double kTrackWidth = 0.7;
         
         public static final double kMaxSpeed = 4.0; // for slew rate limiter and chassis speeds
-        public static final double kMaxRotSpeed = Math.PI;
+        public static final double kMaxRotSpeed = Math.PI; // some radian thing idk i didnt understand it fully yet
 
         // pid
         public static final double kPropotional = 2.0;
@@ -30,5 +30,9 @@ public class Constants {
         public static final double kA = 0.0; // acceleration
 
         public static final double kRotationsToMeters = (kWheelDiameter * Math.PI) / kGearRatio;
+
+        // current limit thing
+        public static final double kSupplyCurrentLimit = 50.0; // current drawn by motor
+        public static final double kStatorCurrentLimit = 40.0; // current in motor
     }
 }

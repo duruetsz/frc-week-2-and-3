@@ -1,5 +1,6 @@
 package frc.robot.subsystems;
 
+import com.ctre.phoenix6.configs.CurrentLimitsConfigs;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.controls.Follower;
 import com.ctre.phoenix6.controls.StaticBrake;
@@ -31,8 +32,6 @@ public class TalonFXDifferential extends SubsystemBase {
 
   private final StaticBrake brake = new StaticBrake(); // to stop motors
 
-  private final TalonFXConfiguration config = new TalonFXConfiguration();
-
   private final DifferentialDriveOdometry odometry;
   private final DifferentialDriveKinematics kinematics;
 
@@ -40,9 +39,28 @@ public class TalonFXDifferential extends SubsystemBase {
   private final SlewRateLimiter rotLimiter = new SlewRateLimiter(kMaxRotSpeed);
   private final SimpleMotorFeedforward feedforward = new SimpleMotorFeedforward(kS, kV, kA);
 
+  // omg constructor
   public TalonFXDifferential() {
-   odometry = new DifferentialDriveOdometry(pigeon.getRotation2d(), getLeftPositionAsMeters(), getRightPositionAsMeters());
-   kinematics = new DifferentialDriveKinematics(kTrackWidth);
+    configureHardware();
+    odometry = new DifferentialDriveOdometry(pigeon.getRotation2d(), getLeftPositionAsMeters(), getRightPositionAsMeters());
+    kinematics = new DifferentialDriveKinematics(kTrackWidth);
+  }
+  
+  
+  // --------------------- HARDWARE CONFIGURATION METHOD ------------------------ //
+  // a method that configures motors YAAAAYYY (>O<)
+  private void configureHardware() {
+    // current limit config
+    var currentLimits = new CurrentLimitsConfigs()
+            .withStatorCurrentLimit(kStatorCurrentLimit)
+            .withStatorCurrentLimitEnable(true)
+            .withSupplyCurrentLimit(kSupplyCurrentLimit)
+            .withSupplyCurrentLimitEnable(true);
+    leftLead.getConfigurator().apply(currentLimits);
+    rightLead.getConfigurator().apply(currentLimits);
+
+    // config object
+    TalonFXConfiguration config = new TalonFXConfiguration();
 
     // pid
     var slot0 = config.Slot0;
@@ -50,7 +68,7 @@ public class TalonFXDifferential extends SubsystemBase {
     slot0.kI = kIntegral;
     slot0.kD = kDerivative;
 
-    // applies config to all motors
+    // applies config to motors
     leftLead.getConfigurator().apply(config);
     leftFollow.getConfigurator().apply(config);
     rightLead.getConfigurator().apply(config);
@@ -60,26 +78,11 @@ public class TalonFXDifferential extends SubsystemBase {
     leftFollow.setControl(new Follower(kLeftFrontID, MotorAlignmentValue.Aligned));
     rightFollow.setControl(new Follower(kRightFrontID, MotorAlignmentValue.Aligned));
 
-    // for safety, stops
     leftLead.setSafetyEnabled(true);
     rightLead.setSafetyEnabled(true);
   }
-  
-  // this method stops all motors
-  public void stopAllMotors() {
-    leftLead.setControl(brake);
-    rightLead.setControl(brake); }
 
-  // returns left motor position as meters
-  public double getLeftPositionAsMeters() {
-    return (leftLead.getPosition().getValueAsDouble())*kRotationsToMeters;
-  }
-
-  // returns left lead motor position as meters
-  public double getRightPositionAsMeters() {
-    return (rightLead.getPosition().getValueAsDouble())*kRotationsToMeters;
-  }
-
+  // --------------------- DRIVE METHOD ------------------------ //
   public void drive(ChassisSpeeds chassisSpeeds) {
     // using slew rate limiters
     double xSpeed = speedLimiter.calculate(chassisSpeeds.vxMetersPerSecond);
@@ -91,12 +94,29 @@ public class TalonFXDifferential extends SubsystemBase {
     // using our new wheels speeds
     leftLead.setControl(new VelocityVoltage(wheelSpeeds.leftMetersPerSecond / kRotationsToMeters));
     rightLead.setControl(new VelocityVoltage(wheelSpeeds.rightMetersPerSecond / kRotationsToMeters));
-    }
+  }
+
+  // --------------------- OTHER METHODS ------------------------ //
+
+  // this method stops all motors
+  public void stopAllMotors() {
+    leftLead.setControl(brake);
+    rightLead.setControl(brake); }
+
+  // these methods returns motor positions as meters
+  public double getLeftPositionAsMeters() {
+    return (leftLead.getPosition().getValueAsDouble())*kRotationsToMeters;
+  }
+
+  public double getRightPositionAsMeters() {
+    return (rightLead.getPosition().getValueAsDouble())*kRotationsToMeters;
+  }
 
   public DifferentialDriveWheelPositions getWheelPositions() {
     return new DifferentialDriveWheelPositions(getLeftPositionAsMeters(), getRightPositionAsMeters());
   }
 
+  // odometry reset method
   public void resetOdometry() {
     leftLead.setPosition(0);
     rightLead.setPosition(0);

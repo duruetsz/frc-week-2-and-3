@@ -2,6 +2,7 @@ package frc.robot.commands;
 
 import java.util.function.DoubleSupplier;
 
+import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.Constants.TalonFXConstants;
@@ -27,8 +28,11 @@ public class DriveCommand extends Command {
 
   @Override
   public void execute() {
-    double speed = -yInputie.getAsDouble() * TalonFXConstants.kMaxSpeed;
-    double rotation = xInputie.getAsDouble() * TalonFXConstants.kMaxRotSpeed;
+    double xClean = MathUtil.applyDeadband(xInputie.getAsDouble(), 0.05);
+    double yClean = MathUtil.applyDeadband(yInputie.getAsDouble(), 0.05);
+
+    double speed = -yClean * TalonFXConstants.kMaxSpeed;
+    double rotation = xClean * TalonFXConstants.kMaxRotSpeed;
     m_talon.drive(new ChassisSpeeds(speed, 0, rotation));
   }
 
